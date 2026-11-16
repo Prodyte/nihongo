@@ -1,10 +1,11 @@
-import { Component, lazy, Suspense, useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
+import { Component, lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { warmUpVoices } from './audio'
 import { openDb, reviewCounts, seedKana, type Db } from './db/db'
-import { Icon, Logo } from './icons'
+import { Icon, Logo, type IconName } from './icons'
 import type { DrillKind } from './path/drills'
 import { Home, type Config } from './pages/Home'
 import { Lesson } from './pages/Lesson'
+import { Loading } from './Loading'
 import { Lookup } from './pages/Lookup'
 import { Path } from './pages/Path'
 import { MISTAKES, Study } from './pages/Study'
@@ -49,12 +50,12 @@ type View = Tab | 'lesson' | 'test' | 'mock' | 'study' | 'drill' | 'reading' | '
 const TABS: [Tab, string][] = [['today', 'Today'], ['path', 'Path'], ['review', 'Review'], ['lookup', 'Lookup'], ['more', 'More']]
 const TAB_OF: Record<View, Tab> = { today: 'today', path: 'path', lesson: 'path', test: 'path', review: 'review', study: 'review', drill: 'review', mock: 'review', reading: 'review', listening: 'review', kana: 'review', lookup: 'lookup', more: 'more', decks: 'more', stats: 'more', settings: 'more', about: 'more', grammar: 'more', account: 'more' }
 const KANA_LESSONS = UNITS.filter((u) => u.section === 'Kana').flatMap((u) => u.lessons)
-const MORE: [View, string, string][] = [
-  ['grammar', 'Grammar', 'Every grammar point with its sentences'],
-  ['decks', 'Decks', 'Import Anki decks, find good ones'],
-  ['stats', 'Stats', 'Your reviews and cards'],
-  ['settings', 'Settings', 'Sync, theme, audio, furigana, backup'],
-  ['about', 'About', 'The app on GitHub, and credits for the course data'],
+const MORE: [View, string, string, IconName][] = [
+  ['grammar', 'Grammar', 'Every grammar point with its sentences', 'text'],
+  ['decks', 'Decks', 'Import Anki decks, find good ones', 'cards'],
+  ['stats', 'Stats', 'Your reviews and cards', 'chart'],
+  ['settings', 'Settings', 'Sync, theme, audio, furigana, backup', 'sliders'],
+  ['about', 'About', 'The app on GitHub, and credits for the course data', 'info'],
 ]
 
 /** The installed app's icon shows how many reviews are due (Badging API, where there is one). */
@@ -174,6 +175,11 @@ export default function App() {
     }, () => {})
   }, [db, view])
 
+  // a lesson or test reached through history without its id (Forward after a reload) has nothing to show: go home
+  if ((view === 'lesson' && !lessonId) || (view === 'test' && !testUnit)) setView('today')
+  // one object while nothing changed, so every piece of Japanese on screen doesn't re-render with each App render
+  const reading = useMemo(() => ({ mode: furigana, known, romaji: romaji === 'always' || (romaji === 'auto' && !kanaDone) }), [furigana, known, romaji, kanaDone])
+
   const startLesson = (id: string) => { setBack(view); setLessonId(id); go('lesson') }
   // from a finished review straight into the next lesson: the lesson takes the review's place in history and returns
   // where the review would have (back stays), so phone-back and Exit don't land on a spent session
@@ -190,7 +196,7 @@ export default function App() {
     : <button className="account-btn" aria-current={view === 'account' ? 'page' : undefined} onClick={() => go('account')}>Sign in</button>
 
   if (error) return <main><p role="alert">Couldn't open local storage ({error}). Private browsing can block it.</p></main>
-  if (!db) return <main><div className="skeleton" /><div className="skeleton tall" /></main>
+  if (!db) return <main><Loading /></main>
   if (welcome) {
     const start = (level: StartLevel) => {
       writeBool('nihongo.onboarded', true)
@@ -201,7 +207,7 @@ export default function App() {
     return <main><h1 className="visually-hidden">Nihongo</h1><Welcome onDone={start} /></main>
   }
   return (
-    <FuriganaContext.Provider value={{ mode: furigana, known, romaji: romaji === 'always' || (romaji === 'auto' && !kanaDone) }}>
+    <FuriganaContext.Provider value={reading}>
       {!focused && phone && (
         <header className="appbar">
           <span className="brand" aria-hidden="true"><Logo /> Nihongo <small lang="ja">日本語</small></span>
@@ -212,8 +218,12 @@ export default function App() {
         {/* full-screen lessons hide the title, but keep it for screen readers (one h1 per page) */}
         {/* one h1 for screen readers; the logo is drawn in the top bar (phones) or the side/top navigation (wider screens) */}
         <h1 className="visually-hidden">Nihongo</h1>
+        {/* More's pages and Account open over a tab: say how to get back (the sidebar lists them instead) */}
+        {!sidebar && view !== 'more' && TAB_OF[view] === 'more' && (
+          <button className="back-link" onClick={() => (history.state?.pushed ? history.back() : go('more'))}><Icon name="back" size={20} />Back</button>
+        )}
         <LoadFailed key={view}>
-        <Suspense fallback={<div className="skeleton tall" />}>
+        <Suspense fallback={<Loading />}>
         {lesson ? (
           <Lesson key={lesson.id} db={db} lesson={lesson} autoplay={autoplay} onExit={() => leave(back)} onStart={setLessonId} onReview={reviewAfterLesson} />
         ) : unit ? (
@@ -253,11 +263,20 @@ export default function App() {
         ) : view === 'about' ? (
           <About />
         ) : view === 'more' ? (
-          <ul className="menu">
-            {MORE.map(([v, label, blurb]) => (
-              <li key={v}><button onClick={() => go(v)}><strong>{label}</strong><small>{blurb}</small></button></li>
-            ))}
-          </ul>
+          <>
+            <div className="page-head"><h2>More</h2></div>
+            <ul className="menu">
+              {MORE.map(([v, label, blurb, icon]) => (
+                <li key={v}>
+                  <button onClick={() => go(v)}>
+                    <span className="tile-icon"><Icon name={icon} /></span>
+                    <span className="text"><strong>{label}</strong><small>{blurb}</small></span>
+                    <span className="chev"><Icon name="chevron" size={20} /></span>
+                  </button>
+                </li>
+              ))}
+            </ul>
+          </>
         ) : (
           <Today db={db} onReview={() => study('today', { deck: 'all', mode: 'flashcard' })} onLesson={startLesson} />
         )}
@@ -276,8 +295,8 @@ export default function App() {
           {/* the sidebar lists the More pages itself */}
           {sidebar && (
             <div className="nav-more" role="group" aria-label="More">
-              {MORE.map(([v, label]) => (
-                <button key={v} aria-current={view === v ? 'page' : undefined} onClick={() => go(v)}>{label}</button>
+              {MORE.map(([v, label, , icon]) => (
+                <button key={v} aria-current={view === v ? 'page' : undefined} onClick={() => go(v)}><Icon name={icon} /><span>{label}</span></button>
               ))}
             </div>
           )}

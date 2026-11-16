@@ -63,7 +63,7 @@ export function Stats({ db }: { db: Db }) {
         <h2>Your cards</h2>
         <ul className="stages">
           {STAGES.map((st) => (
-            <li key={st} className={`stage ${st.toLowerCase()}`}>
+            <li key={st} className={`stage ${st.toLowerCase()}${s.stages[st] ? '' : ' zero'}`}>
               <strong>{s.stages[st]}</strong>
               <span>{st}</span>
               <small>remembered {STAGE_HINT[st]}</small>
@@ -76,7 +76,7 @@ export function Stats({ db }: { db: Db }) {
         <h2>Coming up</h2>
         <ol className="forecast" aria-label="Reviews due in the next 7 days">
           {s.ahead.map((d, i) => (
-            <li key={d.day}>
+            <li key={d.day} className={d.count ? undefined : 'none'}>
               <span className="bar" style={{ height: `${(d.count / peak) * 100}%` }} />
               <strong>{d.count}</strong>
               <small>{i === 0 ? 'Today' : i === 1 ? 'Tmrw' : new Date(`${d.day}T00:00`).toLocaleDateString(undefined, { weekday: 'short' })}</small>
@@ -107,8 +107,11 @@ function Heatmap({ days, now }: { days: Map<string, number>; now: Date }) {
   const past = cells.filter((c) => !c.future).length // the grid runs to the end of this week
   const level = (xp: number) => (xp === 0 ? 0 : xp < 10 ? 1 : xp < 20 ? 2 : xp < 50 ? 3 : 4)
   return (
-    <div className="heatmap" role="img" aria-label={`Active on ${active} of the last ${past} days`}>
-      {cells.map((c) => <span key={c.key} className={c.future ? 'future' : `l${level(c.xp)}`} title={`${c.key}${c.xp ? ': studied' : ''}`} />)}
-    </div>
+    <>
+      <div className="heatmap" role="img" aria-label={`Active on ${active} of the last ${past} days`}>
+        {cells.map((c) => <span key={c.key} className={c.future ? 'future' : `l${level(c.xp)}`} title={`${c.key}${c.xp ? ': studied' : ''}`} />)}
+      </div>
+      <p className="heatmap-key" aria-hidden="true">Less<span />{[1, 2, 3, 4].map((l) => <span key={l} className={`l${l}`} />)}More</p>
+    </>
   )
 }

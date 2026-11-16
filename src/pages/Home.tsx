@@ -31,7 +31,7 @@ export function Home({ db, config, onChange, onStart, onPractice, onDrill, onRea
     void db.getAll('decks').then((d) => {
       setImported(d)
       if (config.deck.startsWith('anki:') && !d.some((x) => x.id === config.deck)) onChange({ ...config, deck: 'all' }) // deleted
-    })
+    }, () => {}) // the deck list is a convenience: without it the built-in decks are still offered
   }, [db, config, onChange])
   useEffect(() => {
     let live = true

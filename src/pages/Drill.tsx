@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { NO_VOICE, useJaVoice } from '../audio'
+import { Loading } from '../Loading'
 import type { Db } from '../db/db'
 import { ExitButton } from '../icons'
 import { buildDrill, DRILL_TITLE, learnedForDrills, type DrillKind } from '../path/drills'
@@ -26,7 +27,7 @@ export function Drill({ db, kind, onExit }: { db: Db; kind: DrillKind; onExit: (
 
   const finished = !!exs && step >= exs.length
   useFinishSound(finished && exs!.length > 0)
-  if (!exs) return <><div className="bar"><ExitButton onClick={onExit} /></div><div className="skeleton tall" aria-label="Loading" /></>
+  if (!exs) return <><div className="bar"><ExitButton onClick={onExit} /></div><Loading /></>
   if (!exs.length) return (
     <div className="card empty">
       <h2>Nothing to practise yet</h2>
@@ -35,6 +36,7 @@ export function Drill({ db, kind, onExit }: { db: Db; kind: DrillKind; onExit: (
     </div>
   )
   if (finished) return (
+    <div className="lesson">
     <div className="card done-card">
       <p className="eyebrow">{DRILL_TITLE[kind]}</p>
       <h2>{right === exs.length ? 'Perfect!' : right / exs.length >= 0.7 ? 'Well done!' : 'Keep practising!'}</h2>
@@ -45,6 +47,7 @@ export function Drill({ db, kind, onExit }: { db: Db; kind: DrillKind; onExit: (
         <button className="primary big" autoFocus onClick={() => setRound((r) => r + 1)}>Practise again</button>
         <button onClick={onExit}>Done</button>
       </div>
+    </div>
     </div>
   )
   const done = (missed: string[]) => {

@@ -13,7 +13,7 @@ const FEATURES: [IconName, string, string][] = [
   ['mic', 'Speak, listen, read and write', 'Practise out loud, read short stories, and write kanji by hand.'],
 ]
 
-/** First run: what the app is, where you're starting from, and . */
+/** First run: what the app is, then where you're starting from. */
 export function Welcome({ onDone }: { onDone: (level: StartLevel) => void }) {
   const [step, setStep] = useState(0)
   const [level, setLevel] = useState<StartLevel>('new')

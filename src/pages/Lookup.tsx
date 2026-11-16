@@ -36,8 +36,9 @@ export function Lookup({ db }: { db: Db }) {
   const list = byPart ? parts.kanji : q.trim() ? results : saved.flatMap((id) => ITEMS.get(id) ?? [])
 
   return (
+    <>
+    <div className="page-head"><h2>Lookup</h2></div>
     <div className="card form">
-      <h2>Lookup</h2>
       <div className="row2 left">
         <button aria-pressed={byPart} onClick={() => setByPart(!byPart)}>Kanji by parts</button>
         {byPart && <button onClick={() => setSel([])} aria-disabled={!sel.length}>Clear parts</button> /* not disabled: that would drop keyboard focus */}
@@ -85,6 +86,7 @@ export function Lookup({ db }: { db: Db }) {
         })}
       </ul>
     </div>
+    </>
   )
 }
 

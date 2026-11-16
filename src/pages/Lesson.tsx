@@ -83,7 +83,7 @@ export function Lesson({ db, lesson, autoplay, onExit, onStart, onReview }: { db
   }, [db, lesson, run, summary, attempt])
 
   if (error) return (
-    <div className="card">
+    <div className="card empty">
       <p role="alert" className="bad">{error}</p>
       {run && run.queue.length === 0 && <button className="primary" onClick={() => { setError(null); setAttempt((a) => a + 1) }}>Try again</button>}
       <button onClick={onExit}>Back</button>
@@ -97,6 +97,7 @@ export function Lesson({ db, lesson, autoplay, onExit, onStart, onReview }: { db
     const pct = Math.round(summary.accuracy * 100)
     const review = summary.due > 0 && onReview
     return (
+      <div className="lesson">{/* as a finished review: the result centred, the next step under the thumb */}
       <div className="card done-card">
         <Confetti />
         <p className="eyebrow">{summary.first ? 'Lesson complete' : 'Practice complete'}</p>
@@ -111,6 +112,7 @@ export function Lesson({ db, lesson, autoplay, onExit, onStart, onReview }: { db
           {next && <button className={review ? 'big' : 'primary big'} autoFocus={!review} onClick={() => onStart(next.id)}>Next lesson: <span lang="ja">{next.title}</span></button>}
           <button className={next || review ? '' : 'primary big'} onClick={onExit}>Done</button>
         </div>
+      </div>
       </div>
     )
   }

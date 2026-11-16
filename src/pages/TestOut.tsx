@@ -42,9 +42,9 @@ export function TestOut({ db, unit, onExit }: { db: Db; unit: Unit; onExit: () =
   }, [db, exs, step, misses, result, unit])
 
   if (error) return <div className="card"><p role="alert" className="bad">{error}</p><button onClick={onExit}>Back</button></div>
-  if (!exs) return <><ExitButton onClick={onExit} /><Loading /></>
+  if (!exs) return <><div className="bar"><ExitButton onClick={onExit} /></div><Loading /></>
   if (result) return (
-    <div className="card">
+    <div className="card empty">
       <h2>{result.passed ? 'Passed 🎉' : 'Not this time'}</h2>
       <p className="counts">{result.right} of {exs.length} right · {Math.round(TEST_PASS * 100)}% needed</p>
       <p>{result.passed ? `${result.skipped} lesson${result.skipped === 1 ? '' : 's'} marked done. What you got wrong comes back soon in Review.` : 'Keep going from your current lesson; you can try again any time.'}</p>

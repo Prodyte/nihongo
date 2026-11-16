@@ -51,7 +51,7 @@ export function MockTest({ level, onExit, onGuard }: { level: MockLevel; onExit:
 
   if (!qs) return (
     <>
-      <ExitButton onClick={onExit} />
+      <div className="bar"><ExitButton onClick={onExit} /></div>
       <div className="card mock">
         <h2>Mock JLPT N{level}</h2>
         <p>{MOCK_QUESTIONS} questions in {MOCK_MINUTES} minutes over the whole level, learned or not: vocabulary, kanji, grammar{voice ? ' and listening' : ''}. {MOCK_PASS * 100}% passes.</p>

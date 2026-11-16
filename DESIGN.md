@@ -235,10 +235,19 @@ Depth is mostly tonal: page (washi), card (card paper) and control (raised white
 - **Paper lift** (`box-shadow: 0 1px 2px rgb(60 40 20 / .06), 0 4px 14px rgb(60 40 20 / .06)`): Cards, light mode only. `--shadow` is `none` at night.
 - **Key ledge** (`box-shadow: 0 2px 0 var(--line)`): Every default button. When pressed it drops to `0 0 0` and the button moves down 2px.
 - **Seal ledge** (`box-shadow: 0 3px 0 var(--accent-press)`): The primary button. When pressed the button moves down 3px.
+- **Pop** (`--shadow-pop`): the one thing that floats over the page, Reading's look-up popup. A deep black shadow at night, where the tonal steps alone can't lift it.
 - **Frosted bar** (`backdrop-filter: blur(12px)` over a 85–92% surface): The phone top bar and bottom tabs only. It's switched off in the desktop sidebar, where it would trap the fixed account button.
 
 ### Named Rules
 **The Pressable Key Rule.** The ledge shadow is a physical signal, not decoration: it exists only on things you can press, and it collapses when pressed. Cards, chips and tiles never get a ledge.
+
+## Motion
+
+Motion marks two things only: something arriving, and a verdict. All of it sits inside `@media (prefers-reduced-motion: no-preference)`, so reduced motion gets none without per-rule overrides.
+- **Arrive** (`fade`, `--dur-2`, `--ease-out`): a screen's top-level blocks, the next exercise card, a revealed answer and its grade buttons, an opened detail, the look-up popup. 6px up and in.
+- **Verdict:** the right choice settles (`settle`, a 4% swell), a wrong pick shakes once (`shake`, 280ms). The week strip's studied days settle in turn.
+- **Press and hover** stay on `--dur-1`. The double-tap guard (`arm`) is not motion and always runs.
+- On tablets and desktops a lesson or review card keeps one height from question to answer (`min-height`), with the prompt centred as on a phone, so nothing jumps when the answer appears.
 
 ## Shapes
 
@@ -278,6 +287,16 @@ The result of an exercise rises from the bottom edge (180ms `rise`, switched off
 - **Focus:** the border turns ai, plus the 3px ai focus outline.
 - **Kana preview:** typed romaji appears above the input as kana at 1.6rem. Characters still being converted show at 60% opacity.
 
+### Selects and Switches
+- **Select:** styled as an input, with its own arrow drawn in muted ink (`appearance: none`; every browser put the native arrow at a different inset).
+- **Switch:** a `label.check` checkbox is drawn as a switch (2.6 × 1.5rem pill, ai when on), because every one of them takes effect at once. It stays a native checkbox for the keyboard and screen readers, and falls back to the system checkbox under `forced-colors`.
+- **Settings rows** (`.card.settings`): one card per subject with a Label-style heading, a hairline between rows, the switch at the right edge and any explanation in small muted text under the name.
+
+### Menu List and Back Link
+- **Menu list** (`ul.menu`, the More tab): one card, a row per page with a tile icon, name, one-line description and a chevron. Rows have no ledge (they are list rows, not keys).
+- **Back link** (`button.back-link`): pages opened from More, and Account, show a quiet "‹ Back" above their title on phones and tablets. The desktop sidebar lists those pages itself, so it is hidden there.
+- **Page head** (`.page-head`): every tab and page titles itself the same way, a 1.7rem `h2` above the cards (never inside the first card).
+
 ### Chips and Tags
 Pill chips with a hairline border on card paper, 650 weight, tabular numbers (streak and counts on Today). Tags are smaller pills (0.75rem) whose border and text take the learning-stage colour.
 
@@ -305,4 +324,5 @@ A quiet full-width aid set off by a hairline rule above it (no fill, no box: a c
 - **Don't** dim white text on shu. Muted text on a primary button fails contrast, which is why lesson rows keep `on-shu` at full strength.
 - **Don't** add web fonts, images or third-party assets the app would need to fetch. The app must stay fully usable offline.
 - **Don't** give cards, chips or tiles the pressable ledge shadow. It belongs to things you can press.
-- **Don't** follow the Stats stage colours as a pattern. Apprentice/Guru/Master use hard-coded one-off hexes with a night brightness filter, outside the token set.
+- **Don't** add one-off hexes. The Stats stage counts once had their own (with a night brightness filter); they now use the tokens, as the stage tags in Lookup do: Apprentice in shu, Guru/Master/Burned in matcha, a count of zero in muted ink.
+- **Don't** animate layout or anything a learner is reading. Motion marks an arrival or a verdict and is over in 220ms (see Motion).

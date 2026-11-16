@@ -22,8 +22,9 @@ export function Grammar({ db }: { db: Db }) {
   const shown = GRAMMAR.filter(match)
 
   return (
+    <>
+    <div className="page-head"><h2>Grammar</h2></div>
     <div className="card form">
-      <h2>Grammar</h2>
       <label>
         Find a grammar point
         <input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="て-form, past, より…" autoCapitalize="none" />
@@ -62,6 +63,7 @@ export function Grammar({ db }: { db: Db }) {
         )
       })}
     </div>
+    </>
   )
 }
 

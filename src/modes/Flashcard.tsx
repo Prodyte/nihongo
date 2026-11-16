@@ -42,7 +42,7 @@ export function Flashcard({ db, card, autoplay, onGrade, practice }: ModeProps) 
     const onKey = (e: KeyboardEvent) => {
       if (e.repeat || e.ctrlKey || e.metaKey || e.altKey) return // leave browser shortcuts (Cmd+1 switches tabs) alone
       if (!shown && (e.key === ' ' || e.key === 'Enter')) {
-        if (!(e.target instanceof HTMLButtonElement)) setShown(true) // a focused button handles its own click
+        if (!(e.target instanceof HTMLButtonElement)) { e.preventDefault(); setShown(true) } // a focused button handles its own click; elsewhere Space would also scroll the page
       }
       else if (shown && e.key.length === 1 && e.key >= '1' && e.key <= String(grades.length)) onGrade(grades[Number(e.key) - 1][0])
     }

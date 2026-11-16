@@ -56,7 +56,10 @@ export const readSpeed = () => { const r = readInt('nihongo.rate', 100); return 
 export const THEMES = ['system', 'light', 'dark'] as const
 export type Theme = (typeof THEMES)[number]
 /** 'system' follows the OS; light/dark pin the colours via data-theme on <html> (see index.css). */
+const PAGE = { light: '#f6f3ec', dark: '#141312' } // --bg in index.css, for the browser's own bars
 export const applyTheme = (t: Theme) => {
   if (t === 'system') document.documentElement.removeAttribute('data-theme')
   else document.documentElement.dataset.theme = t
+  // index.html's two theme-color metas follow the device; a pinned theme has to tell them, or a light page sits under a dark status bar
+  document.querySelectorAll<HTMLMetaElement>('meta[name="theme-color"]').forEach((m) => { m.content = PAGE[t === 'system' ? (m.getAttribute('media')?.includes('dark') ? 'dark' : 'light') : t] })
 }

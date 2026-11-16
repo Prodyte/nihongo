@@ -47,14 +47,19 @@ export function Decks({ db }: { db: Db }) {
 
   async function remove(d: DeckRecord) {
     if (!window.confirm(`Delete "${d.name}" and its review history?`)) return
-    await deleteDeck(db, d.id)
+    try {
+      await deleteDeck(db, d.id)
+      setStatus({ text: `Deleted “${d.name}”.` })
+    } catch (e) {
+      setStatus({ text: `Couldn't delete “${d.name}” (${e}).`, bad: true }) // was an unhandled rejection: the deck stayed listed, with no word why
+    }
     reload()
   }
 
   return (
     <>
+    <div className="page-head"><h2>Decks</h2></div>
     <div className="card form">
-      <h2>Decks</h2>
       <p>Import an Anki <code>.apkg</code> from AnkiWeb or your own collection. It's read in your browser and never uploaded.</p>
       <label>
         Import deck
@@ -66,7 +71,7 @@ export function Decks({ db }: { db: Db }) {
         {decks.map((d) => (
           <li key={d.id}>
             <span>{d.name} <small>({d.count} cards)</small></span>
-            <button onClick={() => void remove(d)}>Delete</button>
+            <button disabled={busy} onClick={() => void remove(d)}>Delete</button>
           </li>
         ))}
       </ul>

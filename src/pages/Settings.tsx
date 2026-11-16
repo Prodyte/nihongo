@@ -20,8 +20,9 @@ export function Settings({ db, autoplay, onAutoplay, furigana, onFurigana, romaj
 
   return (
     <>
-      <div className="card form">
-        <h2>Settings</h2>
+      <div className="page-head"><h2>Settings</h2></div>
+      <div className="card form settings">
+        <h3>Appearance</h3>
         <label>
           Theme
           <select value={theme} onChange={(e) => { const t = e.target.value as Theme; setTheme(t); writeStr('nihongo.theme', t); applyTheme(t) }}>
@@ -30,6 +31,9 @@ export function Settings({ db, autoplay, onAutoplay, furigana, onFurigana, romaj
             <option value="dark">Dark</option>
           </select>
         </label>
+      </div>
+      <div className="card form settings">
+        <h3>Reading aids</h3>
         <label>
           Furigana (readings over kanji)
           <select value={furigana} onChange={(e) => onFurigana(e.target.value as Furigana)}>
@@ -42,6 +46,9 @@ export function Settings({ db, autoplay, onAutoplay, furigana, onFurigana, romaj
             {ROMAJI.map((r) => <option key={r} value={r}>{{ auto: 'Until I’ve learned the kana', always: 'Always', never: 'Never' }[r]}</option>)}
           </select>
         </label>
+      </div>
+      <div className="card form settings">
+        <h3>Sound</h3>
         <label>
           Speech speed
           <select value={speed} onChange={(e) => { setSpeed(Number(e.target.value)); writeInt('nihongo.rate', Number(e.target.value)) }}>
@@ -56,14 +63,17 @@ export function Settings({ db, autoplay, onAutoplay, furigana, onFurigana, romaj
           <input type="checkbox" checked={sounds} onChange={(e) => { setSounds(e.target.checked); writeBool('nihongo.sfx', e.target.checked) }} />
           Sound effects and vibration
         </label>
+      </div>
+      <div className="card form settings">
+        <h3>Exercises</h3>
         <label className="check">
           <input type="checkbox" checked={writing} onChange={(e) => { setWriting(e.target.checked); writeBool('nihongo.writing', e.target.checked) }} />
-          Writing exercises for kana and kanji (finger, pencil or mouse)
+          <span>Writing exercises for kana and kanji <small>With a finger, pencil or mouse.</small></span>
         </label>
         {canRecognise() && (
           <label className="check">
             <input type="checkbox" checked={speaking} onChange={(e) => { setSpeaking(e.target.checked); writeBool('nihongo.speaking', e.target.checked) }} />
-            <span>Speaking exercises <small className="hint">(your browser sends the recording to its speech service, e.g. Google or Apple)</small></span>
+            <span>Speaking exercises <small>Your browser sends the recording to its speech service, e.g. Google or Apple.</small></span>
           </label>
         )}
         <label className="check">

@@ -1,5 +1,5 @@
 import { Loading } from '../Loading'
-import { useEffect, useState } from 'react'
+import { useEffect, useState, type CSSProperties } from 'react'
 import { reviewCounts, type Db } from '../db/db'
 import { Icon } from '../icons'
 import { ITEMS, lessonKind, LESSONS, unitOf } from '../path/course'
@@ -75,7 +75,7 @@ export function Today({ db, onReview, onLesson }: { db: Db; onReview: () => void
           {s.week.map((d, i) => {
             const name = d.day.toLocaleDateString(undefined, { weekday: 'short' })
             return (
-              <li key={i} className={`${d.on ? 'on' : ''}${i === 6 ? ' today' : ''}`}>
+              <li key={i} className={`${d.on ? 'on' : ''}${i === 6 ? ' today' : ''}`} style={{ '--i': i } as CSSProperties}>
                 <span className="dot" aria-hidden="true">{d.on && <Icon name="check" size={16} />}</span>
                 <small aria-hidden="true">{i === 6 ? 'Today' : name.slice(0, 2)}</small>
                 <span className="visually-hidden">{i === 6 ? 'Today' : name}: {d.on ? 'studied' : 'not studied'}</span>
