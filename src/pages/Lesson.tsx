@@ -5,34 +5,15 @@ import { canRecognise } from '../speech'
 import { readBool } from '../settings'
 import { sfx } from '../sfx'
 import { ExitButton } from '../icons'
+import { JaText } from '../path/ui/JaText'
 import { ExerciseView } from '../path/ui/ExerciseView'
 import { reviewCounts, type Db } from '../db/db'
 import { ITEMS, LESSONS, type Lesson as LessonT } from '../path/course'
-import { accuracy, advance, buildLesson, startRun, type Exercise, type RunState } from '../path/lesson'
+import { accuracy, advance, buildLesson, startRun, type RunState } from '../path/lesson'
+import { savedRun, keepRun } from '../path/savedRun'
 import { completeLesson, getProgress, learnedItems } from '../path/progress'
 
 interface Summary { xp: number; first: boolean; accuracy: number; streak: number | null; due: number } // streak null: the lesson saved but the streak could not be read
-
-// A lesson under way is kept on this device, so leaving it loses nothing (a stray tap on ✕, the back gesture, the phone
-// closing the app in the background): opening the lesson again carries on from the same exercise. One lesson, for a day.
-const SAVED = 'nihongo.lesson'
-const SAVED_V = 1 // bump when the shape of Exercise or RunState changes: an older saved run is then dropped, not shown
-const known = (e: Exercise) => (e.type === 'match' ? e.pairs.every((p) => ITEMS.has(p.id)) : e.type === 'explain' || ITEMS.has(e.item.id))
-function savedRun(id: string): { run: RunState; step: number } | null {
-  try {
-    const s = JSON.parse(localStorage.getItem(SAVED) ?? 'null')
-    const ok = s?.v === SAVED_V && s.id === id && Date.now() - s.at < 86400000 && Array.isArray(s.run?.queue) && s.run.queue.length > 0 && s.run.queue.every(known)
-    return ok ? { run: s.run, step: s.step } : null
-  } catch {
-    return null // blocked storage, or something else's data under the key
-  }
-}
-function keepRun(id: string, run: RunState | null, step: number) {
-  try {
-    if (run?.queue.length) localStorage.setItem(SAVED, JSON.stringify({ v: SAVED_V, id, at: Date.now(), run, step }))
-    else localStorage.removeItem(SAVED)
-  } catch { /* the lesson just won't be resumable */ }
-}
 
 export function Lesson({ db, lesson, autoplay, onExit, onStart, onReview }: { db: Db; lesson: LessonT; autoplay: boolean; onExit: () => void; onStart: (id: string) => void; onReview?: () => void }) {
   const [canSpeak] = useState(useJaVoice()) // snapshot: a voice appearing later must not reshuffle a lesson in progress
@@ -130,7 +111,10 @@ export function Lesson({ db, lesson, autoplay, onExit, onStart, onReview }: { db
     <div className="lesson">
       <div className="bar">
         <ExitButton onClick={onExit} />
-        <progress max={run.initial} value={run.initial - run.queue.length} aria-label="Lesson progress" />
+        <div className="lesson-position">
+          <div><span><JaText text={lesson.title} /></span><small>{run.queue.length} left</small></div>
+          <progress max={run.initial} value={run.initial - run.queue.length} aria-label="Lesson progress" />
+        </div>
       </div>
       {resumed && <p className="hint test-label" role="status">Carrying on where you left off.</p>}
       <ExerciseView ex={ex} step={step} autoplay={autoplay} onDone={done} onSkipSpeaking={skipSpeaking} />

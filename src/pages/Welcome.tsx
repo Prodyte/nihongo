@@ -1,51 +1,61 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Icon, Logo, type IconName } from '../icons'
+import { PictureStudy } from './PictureStudy'
 
 export type StartLevel = 'new' | 'kana' | 'basics'
 const LEVELS: [StartLevel, string, string][] = [
-  ['new', 'I’m new to Japanese', 'Start with kana: hiragana and katakana, side by side.'],
-  ['kana', 'I can read hiragana and katakana', 'Take a short test and skip ahead to words.'],
-  ['basics', 'I know some basic words and grammar', 'Take a short test and skip to JLPT N5.'],
+  ['new', 'I’m new to Japanese', 'Begin with hiragana and katakana.'],
+  ['kana', 'I can read hiragana and katakana', 'Test your kana and move on to words.'],
+  ['basics', 'I know some basic words and grammar', 'Take a placement test for JLPT N5.'],
 ]
 const FEATURES: [IconName, string, string][] = [
-  ['path', 'A path from zero to JLPT N2', 'Kana, 5,000 words, 1,000 kanji and grammar, in short lessons.'],
-  ['review', 'Reviews that stick', 'Spaced repetition brings each word back just before you’d forget it.'],
-  ['mic', 'Speak, listen, read and write', 'Practise out loud, read short stories, and write kanji by hand.'],
+  ['path', 'A guided path', 'Build from your first kana to JLPT N2 in short lessons.'],
+  ['cards', 'Spaced repetition', 'Review words when they’re due to keep them in memory.'],
+  ['book', 'Practice in context', 'Read stories, listen to dialogues and write characters by hand.'],
 ]
 
-/** First run: what the app is, then where you're starting from. */
-export function Welcome({ onDone }: { onDone: (level: StartLevel) => void }) {
-  const [step, setStep] = useState(0)
+export function Welcome({ onDone, onSignIn }: { onDone: (level: StartLevel) => void; onSignIn: () => void }) {
+  const [choose, setChoose] = useState(false)
   const [level, setLevel] = useState<StartLevel>('new')
+  const heading = useRef<HTMLHeadingElement>(null)
+  const start = useRef<HTMLButtonElement>(null)
+  const visited = useRef(false)
+  useEffect(() => {
+    if (choose) { visited.current = true; heading.current?.focus() }
+    else if (visited.current) start.current?.focus()
+  }, [choose])
   return (
     <div className="welcome">
-      <div className="dots" aria-hidden="true">{[0, 1].map((i) => <span key={i} className={i === step ? 'on' : ''} />)}</div>
-      {step === 0 && (
-        <section className="welcome-step">
-          <Logo size={72} />
-          <h2>Learn Japanese,<br />one small step a day</h2>
-          <ul className="features">
-            {FEATURES.map(([icon, title, text]) => (
-              <li key={title}><span className="tile-icon"><Icon name={icon} /></span><div><strong>{title}</strong><small>{text}</small></div></li>
-            ))}
-          </ul>
-          <button className="primary big" onClick={() => setStep(1)}>Get started</button>
-          <p className="hint">Free, no account. Your progress stays on this device.</p>
-        </section>
-      )}
-      {step === 1 && (
-        <section className="welcome-step">
-          <h2>How much Japanese do you know?</h2>
-          <div className="choices" role="radiogroup" aria-label="Your level">
-            {LEVELS.map(([v, title, text]) => (
-              <button key={v} role="radio" aria-checked={level === v} className={level === v ? 'choice on' : 'choice'} onClick={() => setLevel(v)}>
-                <strong>{title}</strong><small>{text}</small>
-              </button>
-            ))}
-          </div>
-          <button className="primary big" onClick={() => onDone(level)}>{level === 'new' ? 'Start learning' : 'Start the test'}</button>
-        </section>
-      )}
+      <header className="welcome-header">
+        <span className="brand"><Logo size={34} /> Nihongo <small lang="ja">日本語</small></span>
+        <button className="welcome-signin" onClick={onSignIn}><Icon name="user" size={17} />Sign in</button>
+      </header>
+      <div className={`welcome-spread${choose ? ' choosing' : ''}`}>
+        {choose ? <section className="welcome-step">
+          <button className="back-link" onClick={() => setChoose(false)}><Icon name="back" size={18} />Back</button>
+          <h1 ref={heading} tabIndex={-1}>Where will you begin?</h1>
+          <fieldset className="level-choices"><legend>Choose your starting level</legend>
+            {LEVELS.map(([v, title, description]) => <label key={v}>
+              <input type="radio" name="startLevel" checked={level === v} onChange={() => setLevel(v)} />
+              <span><strong>{title}</strong><small>{description}</small></span>
+            </label>)}
+          </fieldset>
+          <button className="primary big welcome-action" onClick={() => onDone(level)}>{level === 'new' ? 'Start learning' : 'Start the test'}<Icon name="arrow" size={20} /></button>
+        </section> : <section className="welcome-step">
+          <p className="welcome-kicker">Kana to JLPT N2</p>
+          <h1>Learn Japanese,<br /><em>one small step</em><br />a day.</h1>
+          <p className="welcome-intro">Learn to read, write and speak Japanese with a daily lesson and reviews that pick up where you left off.</p>
+          <button ref={start} className="primary big welcome-action" onClick={() => setChoose(true)}>Get started<Icon name="arrow" size={20} /></button>
+          <small className="welcome-note"><Icon name="lock" size={15} />Free to use. No account required.</small>
+        </section>}
+        <div className="welcome-picture"><PictureStudy /></div>
+      </div>
+      {!choose && <ul className="welcome-features">
+        {FEATURES.map(([icon, title, description]) => <li key={title}>
+          <span className="feature-icon"><Icon name={icon} size={23} /></span>
+          <div><h2>{title}</h2><p>{description}</p></div>
+        </li>)}
+      </ul>}
     </div>
   )
 }

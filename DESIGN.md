@@ -150,11 +150,11 @@ components:
 
 **Creative North Star: "Shu Ink on Washi"**
 
-Nihongo looks like a well-used study notebook. A warm, off-white page (washi) holds near-black text (sumi), and red seal ink (shu) marks the one thing to do next. Indigo (ai) is the second ink, for listening, focus and example sentences. The Japanese being learned is always the largest thing on the screen. Everything else is set in the device's own system font at modest sizes, so the learner reads the character first and the interface second.
+Nihongo looks like a well-used study notebook. A warm, off-white page (washi) holds near-black text (sumi), and red seal ink (shu) marks the one thing to do next. Indigo (ai) is the second ink, for listening, focus and example sentences. Japanese takes the largest type in exercises. Welcome and Today use serif headings, with the device’s system sans for instructions and controls.
 
-The layout is calm and single-column, built for one-handed use. On a phone, each exercise fills the screen: the prompt sits in the middle, the answers sit at the bottom within thumb reach, and the result rises as a coloured bar pinned to the bottom edge. Cards are soft paper panels with large rounded corners (18px). Buttons are small raised keys that press down when tapped. Night mode keeps the same inks on a warm charcoal page instead of switching to a cool grey.
+Study screens use a single column for one-handed practice. On a phone, each exercise fills the screen: the prompt sits in the middle, the answers sit at the bottom within thumb reach, and the result rises as a coloured bar pinned to the bottom edge. Cards are soft paper panels with large rounded corners (18px). Buttons are small raised keys that press down when tapped. Night mode keeps the same inks on a warm charcoal page instead of switching to a cool grey.
 
-Colour carries meaning, not decoration. Shu means "act here", matcha means right, beni means wrong, kincha (gold) marks earned things and "Hard", and ai marks listening, focus and "Easy". The app has no imagery, gradients or illustration. Its personality comes from the paper, the inks and the size of the Japanese text.
+Colour carries meaning, not decoration. Shu means "act here", matcha means right, beni means wrong, kincha (gold) marks earned things and "Hard", and ai marks listening, focus and "Easy". Picture study uses a locally bundled landscape print. Numbered points connect the depicted objects to their Japanese names.
 
 **Key Characteristics:**
 - A warm paper ground (washi) in both themes. Never cool grey.
@@ -199,12 +199,12 @@ Two inks (shu and ai) and three semantic washes on a warm paper ground. Each col
 **Display Font:** the system UI font, followed by Hiragino Sans, Hiragino Kaku Gothic ProN, Noto Sans JP and Yu Gothic UI, then sans-serif
 **Body Font:** the same stack
 
-**Character:** a single system sans for both scripts. Using the platform's native Japanese gothic keeps kana and kanji crisp, correctly proportioned and quick to load offline, with no web fonts to download.
+**Character:** exercises use a system sans for both scripts. The brand and the headings on Welcome and Today use Georgia with Japanese Mincho fallbacks. Using the platform's native Japanese gothic keeps kana and kanji crisp, correctly proportioned and quick to load offline, with no web fonts to download.
 
 ### Hierarchy
 - **Display Kana** (regular weight, up to 6rem, or 7rem from 48rem wide, line-height 1.1): The character or word being studied. Its size is fitted to the card's width (`min(var(--max), 100cqi / var(--n))`, with `--n` set by `fit()`), so a long word shrinks instead of wrapping.
 - **Prompt** (600, 2rem, or 2.4rem on tablet): An English prompt to translate. Sentence prompts use 1.6rem at line-height 1.5.
-- **Headline** (700, 1.6–1.8rem): Today's greeting and the lesson-complete title.
+- **Headline** (700, 1.6–1.8rem): The lesson-complete title. Today’s greeting scales from 2rem to 3.1rem.
 - **Title** (700, 1.3rem, -0.01em): Card headings (`h2`).
 - **Answer** (600, 1.6rem): The revealed answer on a flashcard. The reading below it is 1.2rem in muted ink.
 - **Body** (400, 1rem, line-height 1.45; 1.55 in grammar explanations): Everything else.
@@ -220,8 +220,8 @@ Two inks (shu and ai) and three semantic washes on a warm paper ground. Each col
 
 ## Layout
 
-- **Width:** single column. `main` is at most 34rem wide on phones, 42rem on tablets (from 48rem) and 46rem on desktop (from 64rem). Page gutters are 1rem, widened by the safe-area insets.
-- **Navigation:** phones get a sticky top bar (logo, account) and five bottom tabs. Tablets (≥48rem) get one top bar holding the brand, the tabs and the account button. Desktops (≥64rem) get a 15rem sidebar with a secondary "More" group, and the account button sits fixed at the top right.
+- **Width:** single column. `main` is at most 34rem wide on phones, 42rem on tablets (from 48rem) and 46rem on desktop (from 64rem). Page gutters are 1rem, widened by the safe-area insets. Welcome expands to 78rem for the introduction and landscape, and Today to 60rem for the lesson and progress panels.
+- **Navigation:** phones get a sticky top bar (logo, account) and five bottom tabs. Tablets (≥48rem) get one top bar holding the brand, the tabs and the account button. Desktops (≥64rem) get a 15rem sidebar with a secondary "More" group, and the account button sits at the foot of the sidebar.
 - **Focused screens** (lessons, reviews): the tabs are hidden (`main.focused`). On phones, `.lesson` fills the viewport height (`100dvh`): the prompt is centred with `margin-block: auto`, answers and the primary button sit at the bottom, and the card reserves 11rem at the bottom so the result bar never covers the answers.
 - **Spacing rhythm:** rem-based and tight. 0.5–0.6rem between sibling controls, 1rem between card contents and between stacked cards, 1.25rem card padding.
 - **Grids:** answer choices use 2 columns (1 for long answers), stats tiles use 4 columns (2 below 400px), and the four grade buttons use 4 columns (2×2 below 360px).

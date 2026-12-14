@@ -2,7 +2,8 @@ import { Loading } from '../Loading'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import type { Db } from '../db/db'
 import { lessonKind, LESSONS, SECTIONS, UNITS } from '../path/course'
-import { currentLesson, getProgress, isUnlocked } from '../path/progress'
+import { lessonToContinue } from '../path/savedRun'
+import { getProgress, isUnlocked } from '../path/progress'
 import { Icon } from '../icons'
 import { readBool } from '../settings'
 
@@ -38,7 +39,7 @@ export function Path({ db, onStart, onTest }: { db: Db; onStart: (lessonId: stri
 
   if (error) return <p role="alert" className="bad">{error}</p>
   if (!done) return <Loading />
-  const current = currentLesson(LESSONS, done)
+  const { lesson: current, remaining } = lessonToContinue(done)
   const total = LESSONS.filter((l) => done.has(l.id)).length
 
   return (
@@ -47,7 +48,7 @@ export function Path({ db, onStart, onTest }: { db: Db; onStart: (lessonId: stri
         <h2>Your path</h2>
         <p>{total} of {LESSONS.length} lessons done</p>
         <progress max={LESSONS.length} value={total} aria-label="Path progress" />
-        {current && <button className="primary big" onClick={() => onStart(current.id)}>Continue: <span lang="ja">{current.title}</span></button>}
+        {current && <button className="primary big" onClick={() => onStart(current.id)}>{remaining ? 'Resume lesson' : 'Continue'}: <span lang="ja">{current.title}</span></button>}
         {!current && <p>You finished the whole path. 🎉 Keep your memory sharp in Review.</p>}
       </div>
       {SECTIONS.map((section) => {
@@ -71,14 +72,14 @@ export function Path({ db, onStart, onTest }: { db: Db; onStart: (lessonId: stri
                       )}
                       <ul className="lessons">
                         {u.lessons.map((l) => {
-                          const open = isUnlocked(LESSONS, INDEX.get(l.id)!, done, skipAhead)
+                          const open = l === current || isUnlocked(LESSONS, INDEX.get(l.id)!, done, skipAhead)
                           const isDone = done.has(l.id)
                           return (
                             <li key={l.id}>
                               <button ref={l === current ? hereRef : undefined} disabled={!open} className={l === current ? 'primary' : isDone ? 'done' : ''} onClick={() => onStart(l.id)}>
                                 <span className="node" lang="ja" aria-hidden="true">{isDone ? <Icon name="check" size={20} /> : open ? lessonKind(l).glyph : <Icon name="lock" size={18} />}</span>
                                 <span className="label" lang="ja">{l.title}</span>
-                                <small>{l === current ? 'Start' : isDone ? <><span className="visually-hidden">Done, </span>Practise</> : open ? 'Start' : 'Locked'}</small>
+                                <small>{l === current && remaining ? 'Resume' : isDone ? <><span className="visually-hidden">Done, </span>Practise</> : open ? 'Start' : 'Locked'}</small>
                               </button>
                             </li>
                           )

@@ -126,14 +126,23 @@ export async function studyCards(db: Db, deck: string, mode: string) {
 
 export const DAILY_NEW = 20
 
-/** What a session would hold right now: cards due, and new cards still allowed today. */
-export async function reviewCounts(db: Db, deck: string, mode: string, now = new Date()) {
-  const cards = await studyCards(db, deck, mode)
-  const left = Math.max(0, DAILY_NEW - (await newToday(db, now)))
-  return {
-    due: cards.filter((c) => c.fsrs.state !== State.New && c.fsrs.due <= now).length,
-    fresh: Math.min(left, cards.filter((c) => c.fsrs.state === State.New).length),
+/** Counts and the next deadline come from the same deck, mode and instant. */
+export async function reviewQueue(db: Db, deck: string, mode: string, now = new Date()) {
+  const [cards, introduced] = await Promise.all([studyCards(db, deck, mode), newToday(db, now)])
+  let due = 0
+  let fresh = 0
+  let next: Date | null = null
+  for (const { fsrs } of cards) {
+    if (fsrs.state === State.New) fresh++
+    else if (fsrs.due <= now) due++
+    else if (!next || fsrs.due < next) next = fsrs.due
   }
+  return { due, fresh: Math.min(fresh, Math.max(0, DAILY_NEW - introduced)), next, empty: cards.length === 0 }
+}
+
+export async function reviewCounts(db: Db, deck: string, mode: string, now = new Date()) {
+  const { due, fresh } = await reviewQueue(db, deck, mode, now)
+  return { due, fresh }
 }
 
 /** Cards first studied in Review since local midnight, to enforce the daily new-card cap. Untagged reviews from before the `lesson` tag count. */

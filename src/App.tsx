@@ -9,6 +9,7 @@ import { Loading } from './Loading'
 import { Lookup } from './pages/Lookup'
 import { Path } from './pages/Path'
 import { MISTAKES, Study } from './pages/Study'
+import { PictureStudy } from './pages/PictureStudy'
 import { Today } from './pages/Today'
 import { Welcome, type StartLevel } from './pages/Welcome'
 import { lessonById, LESSONS, UNITS } from './path/course'
@@ -46,9 +47,9 @@ const Stats = lazy(() => reloadOnFail(import('./pages/Stats')).then((m) => ({ de
 const TestOut = lazy(() => reloadOnFail(import('./pages/TestOut')).then((m) => ({ default: m.TestOut })))
 
 type Tab = 'today' | 'path' | 'review' | 'lookup' | 'more'
-type View = Tab | 'lesson' | 'test' | 'mock' | 'study' | 'drill' | 'reading' | 'listening' | 'kana' | 'decks' | 'stats' | 'settings' | 'about' | 'grammar' | 'account'
+type View = Tab | 'lesson' | 'test' | 'mock' | 'study' | 'drill' | 'reading' | 'listening' | 'picture' | 'kana' | 'decks' | 'stats' | 'settings' | 'about' | 'grammar' | 'account'
 const TABS: [Tab, string][] = [['today', 'Today'], ['path', 'Path'], ['review', 'Review'], ['lookup', 'Lookup'], ['more', 'More']]
-const TAB_OF: Record<View, Tab> = { today: 'today', path: 'path', lesson: 'path', test: 'path', review: 'review', study: 'review', drill: 'review', mock: 'review', reading: 'review', listening: 'review', kana: 'review', lookup: 'lookup', more: 'more', decks: 'more', stats: 'more', settings: 'more', about: 'more', grammar: 'more', account: 'more' }
+const TAB_OF: Record<View, Tab> = { today: 'today', path: 'path', lesson: 'path', test: 'path', review: 'review', study: 'review', drill: 'review', mock: 'review', reading: 'review', listening: 'review', picture: 'review', kana: 'review', lookup: 'lookup', more: 'more', decks: 'more', stats: 'more', settings: 'more', about: 'more', grammar: 'more', account: 'more' }
 const KANA_LESSONS = UNITS.filter((u) => u.section === 'Kana').flatMap((u) => u.lessons)
 const MORE: [View, string, string, IconName][] = [
   ['grammar', 'Grammar', 'Every grammar point with its sentences', 'text'],
@@ -135,7 +136,7 @@ export default function App() {
       .then(async (d) => {
         await seedKana(d)
         // first run: show the welcome flow, unless this device already has progress (an existing learner)
-        if (!readBool('nihongo.onboarded', false)) {
+        if (!readBool('nihongo.onboarded', false) && !maybeSignedIn()) {
           const fresh = (await d.count('lessons')) === 0 && (await d.count('reviews')) === 0
           if (fresh) setWelcome(true)
           else writeBool('nihongo.onboarded', true)
@@ -189,7 +190,7 @@ export default function App() {
   const study = (from: View, c: Config) => { setSession(c); setBack(from); go('study') }
   const lesson = view === 'lesson' && lessonId ? lessonById(lessonId) : undefined
   const unit = view === 'test' ? UNITS.find((u) => u.id === testUnit) : undefined
-  const focused = !!lesson || !!unit || view === 'study' || view === 'mock' || view === 'drill' || view === 'reading' || view === 'listening' || view === 'kana' // lessons and reviews are full-screen: no tabs to wander off to
+  const focused = !!lesson || !!unit || view === 'study' || view === 'mock' || view === 'drill' || view === 'reading' || view === 'listening' || view === 'picture' || view === 'kana' // lessons and reviews are full-screen: no tabs to wander off to
 
   const account = maybeSignedIn()
     ? <button className="icon-btn account-btn" aria-label="Account and sync" aria-current={view === 'account' ? 'page' : undefined} onClick={() => go('account')}><Icon name="user" /></button>
@@ -197,29 +198,35 @@ export default function App() {
 
   if (error) return <main><p role="alert">Couldn't open local storage ({error}). Private browsing can block it.</p></main>
   if (!db) return <main><Loading /></main>
-  if (welcome) {
+  const welcomeAccount = welcome && view === 'account'
+  if (welcome && !welcomeAccount) {
     const start = (level: StartLevel) => {
       writeBool('nihongo.onboarded', true)
       setWelcome(false)
       // skipping ahead means passing a test over everything up to there: the last kana unit, or the end of the starter section
       if (level !== 'new') { setTestUnit(level === 'kana' ? 'kana-combos' : UNITS.filter((u) => u.section === 'Starter').at(-1)!.id); go('test') }
     }
-    return <main><h1 className="visually-hidden">Nihongo</h1><Welcome onDone={start} /></main>
+    return <main className="welcome-main"><Welcome onDone={start} onSignIn={() => go('account')} /></main>
   }
   return (
     <FuriganaContext.Provider value={reading}>
-      {!focused && phone && (
+      {!focused && !welcomeAccount && <a className="skip-link" href="#study-content" onClick={(e) => {
+        e.preventDefault()
+        document.getElementById('study-content')?.focus()
+      }}>Skip to study content</a>}
+      {!focused && !welcomeAccount && phone && (
         <header className="appbar">
           <span className="brand" aria-hidden="true"><Logo /> Nihongo <small lang="ja">日本語</small></span>
           {account}
         </header>
       )}
-      <main key={shown} className={focused ? 'focused' : 'with-nav'}>
+      <main id="study-content" tabIndex={-1} key={shown} className={welcomeAccount ? 'welcome-account' : focused ? 'focused' : view === 'today' ? 'with-nav today-main' : 'with-nav'}>
         {/* full-screen lessons hide the title, but keep it for screen readers (one h1 per page) */}
         {/* one h1 for screen readers; the logo is drawn in the top bar (phones) or the side/top navigation (wider screens) */}
         <h1 className="visually-hidden">Nihongo</h1>
         {/* More's pages and Account open over a tab: say how to get back (the sidebar lists them instead) */}
-        {!sidebar && view !== 'more' && TAB_OF[view] === 'more' && (
+        {welcomeAccount && <button className="back-link" onClick={() => leave('today')}><Icon name="back" size={20} />Back</button>}
+        {!welcomeAccount && !sidebar && view !== 'more' && TAB_OF[view] === 'more' && (
           <button className="back-link" onClick={() => (history.state?.pushed ? history.back() : go('more'))}><Icon name="back" size={20} />Back</button>
         )}
         <LoadFailed key={view}>
@@ -236,6 +243,8 @@ export default function App() {
           <Reading db={db} onExit={() => leave('review')} />
         ) : view === 'listening' ? (
           <Listening db={db} onExit={() => leave('review')} />
+        ) : view === 'picture' ? (
+          <PictureStudy onExit={() => leave('review')} />
         ) : view === 'kana' ? (
           <KanaChart db={db} onExit={() => leave('review')} />
         ) : view === 'study' ? (
@@ -243,7 +252,7 @@ export default function App() {
         ) : view === 'review' ? (
           <Home db={db} config={config} onChange={setConfig} onStart={() => study('review', config)} onPractice={() => study('review', { ...config, deck: MISTAKES })}
             onDrill={(k) => { setDrill(k); go('drill') }} onRead={() => go('reading')} onListen={() => go('listening')} onKana={() => go('kana')}
-            onMock={(l) => { setMockLevel(l); go('mock') }} />
+            onPicture={() => go('picture')} onMock={(l) => { setMockLevel(l); go('mock') }} />
         ) : view === 'path' ? (
           <Path db={db} onStart={startLesson} onTest={(id) => { setTestUnit(id); go('test') }} />
         ) : view === 'lookup' ? (
@@ -257,7 +266,10 @@ export default function App() {
             furigana={furigana} onFurigana={(f) => { setFurigana(f); writeStr('nihongo.furigana', f) }}
             romaji={romaji} onRomaji={(r) => { setRomaji(r); writeStr('nihongo.romaji', r) }} onAccount={() => go('account')} />
         ) : view === 'account' ? (
-          <Account db={db} onSynced={rerender} />
+          <Account db={db} onSynced={() => {
+            if (welcomeAccount && maybeSignedIn()) { writeBool('nihongo.onboarded', true); setWelcome(false) }
+            rerender()
+          }} />
         ) : view === 'grammar' ? (
           <Grammar db={db} />
         ) : view === 'about' ? (
@@ -283,7 +295,7 @@ export default function App() {
         </Suspense>
         </LoadFailed>
       </main>
-      {!focused && (
+      {!focused && !welcomeAccount && (
         <nav aria-label="Main" className="tabs">
           <span className="brand" aria-hidden="true"><Logo /> Nihongo <small lang="ja">日本語</small></span>
           {TABS.filter(([t]) => !(sidebar && t === 'more')).map(([t, label]) => (

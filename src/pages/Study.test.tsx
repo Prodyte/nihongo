@@ -5,7 +5,9 @@ import userEvent from '@testing-library/user-event'
 import { State } from 'ts-fsrs'
 import { afterEach, expect, it } from 'vitest'
 import { openDb } from '../db/db'
-import { LESSONS } from '../path/course'
+import { keepRun } from '../path/savedRun'
+import { startRun } from '../path/lesson'
+import { ITEMS, LESSONS } from '../path/course'
 import { newFsrsCard } from '../srs/scheduler'
 import { SESSION, Study } from './Study'
 
@@ -66,6 +68,25 @@ it('the end of a review offers the next lesson, with Done beside it', async () =
   await user.click(await screen.findByRole('button', { name: /^Next lesson: / }))
   expect(started).toBe(LESSONS[0].id) // nothing done yet: the first lesson
   expect(screen.getByRole('button', { name: 'Done' }).className).not.toContain('primary') // one seal: the lesson is the step
+})
+
+it('offers an interrupted lesson after reviewing, even when it was opened out of order', async () => {
+  const db = await openDb('study-resume')
+  const lesson = LESSONS.find((l) => l.id === 'greetings-1')!
+  const run = startRun([{ type: 'intro', item: ITEMS.get(lesson.items[1])! }])
+  keepRun(lesson.id, run, 1)
+  try {
+    await db.put('cards', { id: 'x', deck: 'd', front: '犬', back: ['dog'], fsrs: newFsrsCard() })
+    const user = userEvent.setup()
+    let started = ''
+    render(<Study db={db} deck="d" mode="flashcard" autoplay={false} onExit={() => {}} onLesson={(id) => (started = id)} />)
+    await user.click(await screen.findByRole('button', { name: /show answer/i }))
+    await user.click(screen.getByRole('button', { name: /^Easy/ }))
+    await user.click(await screen.findByRole('button', { name: 'Resume lesson: Greetings and phrases 1' }))
+    expect(started).toBe(lesson.id)
+  } finally {
+    localStorage.removeItem('nihongo.lesson')
+  }
 })
 
 /** A review card that fell due yesterday. */

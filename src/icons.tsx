@@ -28,6 +28,8 @@ const P = {
   chart: 'M5 20v-9M12 20V4M19 20v-6',
   sliders: 'M4 7h9M17 7h3M4 17h3M11 17h9M15 5v4M9 15v4',
   info: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 11v5M12 8h.01',
+  picture: 'M3 4h18v16H3zM3 16l6-6 5 5 3-3 4 4M16.5 8h.01',
+  arrow: 'M4 12h15M13 6l6 6-6 6',
   chevron: 'M9 6l6 6-6 6',
   back: 'M15 6l-6 6 6 6',
 } as const

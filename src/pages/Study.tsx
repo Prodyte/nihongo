@@ -7,8 +7,9 @@ import { Cloze } from '../modes/Cloze'
 import { Flashcard } from '../modes/Flashcard'
 import { Quiz } from '../modes/Quiz'
 import { Typing } from '../modes/Typing'
-import { ITEMS, LESSONS } from '../path/course'
-import { addReviewXp, currentLesson, getProgress } from '../path/progress'
+import { lessonToContinue } from '../path/savedRun'
+import { ITEMS } from '../path/course'
+import { addReviewXp, getProgress } from '../path/progress'
 import { dueCards } from '../srs/scheduler'
 import { nextDue, until, weakSpots } from '../srs/stages'
 
@@ -34,7 +35,7 @@ export function Study({ db, deck, mode, autoplay, onExit, onLesson }: { db: Db; 
   const [error, setError] = useState<string | null>(null)
   const [attempt, setAttempt] = useState(0) // Retry after a load error
   const [nextAt, setNextAt] = useState<string | null>(null) // "in 3 hours", for the end of the session
-  const [nextLesson, setNextLesson] = useState<{ id: string; title: string } | null>(null) // the path's next step, after the reviews
+  const [nextLesson, setNextLesson] = useState<{ id: string; title: string; resume: boolean } | null>(null) // the path's next step, after the reviews
   const busy = useRef(false)
 
   useEffect(() => {
@@ -78,8 +79,8 @@ export function Study({ db, deck, mode, autoplay, onExit, onLesson }: { db: Db; 
     let live = true
     if (onLesson)
       void getProgress(db).then((p) => {
-        const l = currentLesson(LESSONS, p.done)
-        if (live) setNextLesson(l && { id: l.id, title: l.title })
+        const { lesson, remaining } = lessonToContinue(p.done)
+        if (live) setNextLesson(lesson && { id: lesson.id, title: lesson.title, resume: remaining > 0 })
       }, () => {})
     if (!practice)
       void studyCards(db, deck, mode).then((cards) => {
@@ -176,7 +177,7 @@ export function Study({ db, deck, mode, autoplay, onExit, onLesson }: { db: Db; 
         {error && <p role="alert" className="bad">{error}</p>}
         <div className="actions">
           {more > 0 && <button className="primary big" onClick={keepGoing}>Keep going</button>}
-          {nextLesson && onLesson && <button className={more > 0 ? 'big' : 'primary big'} onClick={() => onLesson(nextLesson.id)}>Next lesson: <span lang="ja">{nextLesson.title}</span></button>}
+          {nextLesson && onLesson && <button className={more > 0 ? 'big' : 'primary big'} onClick={() => onLesson(nextLesson.id)}>{nextLesson.resume ? 'Resume lesson' : 'Next lesson'}: <span lang="ja">{nextLesson.title}</span></button>}
           <button className={more > 0 || (nextLesson && onLesson) ? undefined : 'primary'} onClick={onExit}>Done</button>
           {undoBtn}
         </div>

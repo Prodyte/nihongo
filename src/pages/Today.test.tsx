@@ -22,11 +22,11 @@ it('a new learner: no streak, just the first lesson (kana come from the path, no
   await screen.findByText('No streak yet')
   expect(screen.getByText('Do a lesson or a review to start one.')).toBeTruthy()
   expect(screen.queryByText(/XP/)).toBeNull()
-  expect(buttons()).toEqual([[`Next lesson: ${LESSONS[0].title}`, true]])
-  await user.click(screen.getByRole('button', { name: /^Next lesson/ }))
+  expect(buttons()).toEqual([['Start lesson', true]])
+  await user.click(screen.getByRole('button', { name: /^Start lesson/ }))
   expect(onLesson).toHaveBeenCalledWith(LESSONS[0].id)
-  expect(screen.getByRole('heading', { name: 'N5' })).toBeTruthy() // progress on the level being learned
-  expect(screen.getByRole('progressbar', { name: 'N5 kanji' })).toBeTruthy()
+  expect(screen.getByRole('heading', { name: 'Kana foundations' })).toBeTruthy() // progress on the level being learned
+  expect(screen.getByRole('progressbar', { name: 'Kana lessons completed' })).toBeTruthy()
 })
 
 it('with cards due, reviewing leads; the streak shows as kept, and says reviews are still due', async () => {
@@ -44,7 +44,7 @@ it('with cards due, reviewing leads; the streak shows as kept, and says reviews 
   const [first, second] = buttons()
   expect(first).toEqual(['Review', true]) // reviews first, as the primary action
   expect(screen.getByText('1 review due')).toBeTruthy()
-  expect(second).toEqual([`Next lesson: ${LESSONS[2].title}`, false])
+  expect(second).toEqual(['Start lesson', false])
   await user.click(screen.getByRole('button', { name: 'Review' }))
   expect(onReview).toHaveBeenCalled()
 })
@@ -52,4 +52,14 @@ it('with cards due, reviewing leads; the streak shows as kept, and says reviews 
 
 it('greets by the time of day; the small hours are still evening', () => {
   expect([2, 4, 10, 11, 17, 18, 23].map((h) => GREETING(h)[1])).toEqual(['Good evening', 'Good morning', 'Good morning', 'Good afternoon', 'Good afternoon', 'Good evening', 'Good evening'])
+})
+
+it('a review becomes the primary action when its deadline passes on the open page', async () => {
+  const db = await freshDb()
+  const card = (await db.get('cards', 'kana:あ'))!
+  await db.put('cards', { ...card, fsrs: { ...card.fsrs, state: State.Review, due: new Date(Date.now() + 1200) } })
+  render(<Today db={db} onReview={() => {}} onLesson={() => {}} />)
+  await screen.findByText('All caught up')
+  expect(await screen.findByText('1 review due', {}, { timeout: 3500 })).toBeTruthy()
+  expect(buttons()[0]).toEqual(['Review', true])
 })

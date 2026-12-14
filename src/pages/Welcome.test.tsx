@@ -31,3 +31,13 @@ it('"I can read kana" starts the kana test-out', async () => {
   await user.click(screen.getByRole('button', { name: 'Start the test' }))
   expect(await screen.findByText(/^Test: Kana: combined sounds · covers 20 lessons/)).toBeTruthy()
 })
+
+it('lets a returning learner open sign in on a fresh device and go back', async () => {
+  const user = userEvent.setup()
+  render(<App />)
+  await user.click(await screen.findByRole('button', { name: 'Sign in' }))
+  await screen.findByRole('textbox', { name: 'Email' })
+  await user.click(screen.getByRole('button', { name: 'Back' }))
+  await screen.findByRole('button', { name: 'Get started' })
+  expect(localStorage.getItem('nihongo.onboarded')).toBeNull()
+})

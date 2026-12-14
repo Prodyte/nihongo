@@ -52,11 +52,31 @@ it('opens on Today; Review studies a flashcard end to end (full-screen), and rev
 it('a lesson started from Today is full-screen, and Exit returns to Today', async () => {
   const user = userEvent.setup()
   render(<App />)
-  await user.click(await screen.findByRole('button', { name: /^Next lesson:/ }))
+  await user.click(await screen.findByRole('button', { name: /^Start lesson:/ }))
   await screen.findByRole('button', { name: 'Got it' })
   expect(screen.queryByRole('navigation', { name: 'Main' })).toBeNull()
   await user.click(screen.getByRole('button', { name: 'Exit' }))
   expect(current()).toBe('Today')
+})
+
+it('an unfinished lesson can be resumed from Today, including a different lesson opened from Path', async () => {
+  const user = userEvent.setup()
+  render(<App />)
+  await user.click(await screen.findByRole('button', { name: /^Path$/ }))
+  const section = await screen.findByRole('heading', { name: 'First words and sentences' })
+  await user.click(section)
+  await user.click(screen.getByText('Greetings and phrases', { selector: 'summary strong' }))
+  await user.click(screen.getByRole('button', { name: /^Greetings and phrases 1/ }))
+  await user.click(await screen.findByRole('button', { name: 'Got it' }))
+  expect(screen.queryByRole('navigation', { name: 'Main' })).toBeNull()
+  await user.click(screen.getByRole('button', { name: 'Exit' }))
+  await screen.findByRole('button', { name: 'Resume lesson: Greetings and phrases 1' })
+  await user.click(tab('Today'))
+  await user.click(await screen.findByRole('button', { name: 'Resume lesson: Greetings and phrases 1' }))
+  await screen.findByText('Carrying on where you left off.')
+  await user.click(screen.getByRole('button', { name: 'Exit' }))
+  expect(current()).toBe('Today')
+  localStorage.removeItem('nihongo.lesson')
 })
 
 it('a lesson started from Path returns to Path; More leads to Decks, Stats and Settings', async () => {

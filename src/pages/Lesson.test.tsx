@@ -211,6 +211,21 @@ it('a lesson left part-way carries on from the same exercise when it is opened a
   expect(localStorage.getItem('nihongo.lesson')).toBeNull() // finished: nothing left to carry on
 })
 
+it('keeps an accepted answer if the learner leaves before the voice finishes', async () => {
+  vi.stubGlobal('speechSynthesis', { speaking: true, getVoices: () => [], addEventListener: vi.fn(), removeEventListener: vi.fn() })
+  const db = await freshDb()
+  const lesson = lessonById('kana-basic-1')!
+  const first = mount(db, lesson)
+  const got = await screen.findByRole('button', { name: 'Got it' })
+  await user().click(got)
+  await user().click(got) // still the same card while its audio plays
+  first.unmount()
+  mount(db, lesson)
+  await screen.findByText('Carrying on where you left off.')
+  expect((screen.getByRole('progressbar', { name: 'Lesson progress' }) as HTMLProgressElement).value).toBe(1)
+  expect(await db.count('reviews')).toBe(0)
+})
+
 it('a saved run is only used for its own lesson, for a day, and never when its data is not this version\'s', async () => {
   const db = await freshDb()
   const u = user()
